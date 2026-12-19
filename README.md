@@ -1,4 +1,4 @@
-﻿# CloudWise — Cloud Hackathon Problem 2
+# CloudWise — Cloud Hackathon Problem 2
 
 CloudWise is a Flask learning project that recommends a service and deployment model, estimates monthly costs from the fictional ABES Cloud rate card, and simulates elasticity for a 24-hour workload.
 
@@ -50,7 +50,7 @@ Windows PowerShell:
     $env:ROLL_NO = "your actual roll number"
     python app.py
 
-Open http://127.0.0.1:5000. SQLite defaults to cloudwise_local.db; SQLITE_PATH overrides it. Flask reads environment variables directly and does not load .env. Run tests with: python -m unittest discover -s tests -v.
+Open http://127.0.0.1:5000. SQLite defaults to cloudwise_local.db; SQLITE_PATH overrides it. At startup, python-dotenv loads the project-root .env without overriding variables already set in the environment. Restart the app after changing .env. Run tests with: python -m unittest discover -s tests -v.
 
 | Variable | Purpose |
 | --- | --- |
@@ -84,3 +84,9 @@ Before submission, compare with the official PDF, configure actual ROLL_NO and N
 With no roll number configured, the response uses null rather than a made-up value. The commit value is read from configuration or the actual Git/Render commit:
 
     {"status":"ok","problem":2,"roll_no":null,"commit":"<actual commit identifier>"}
+
+## Database initialization and health
+
+When the Flask app imports, it calls init_db() and executes CREATE TABLE IF NOT EXISTS using the backend selected from DATABASE_URL. To initialize/check startup locally, set DATABASE_URL in the shell and run: python -c "import app; print(app.DATABASE_READY)". True means the schema setup command succeeded; the connection failure is logged without printing the connection string.
+
+GET /health performs a read-only query against the scenarios table and returns database_backend (postgresql or sqlite) and database (available or unavailable). It returns HTTP 200 when the configured backend and scenarios table are reachable, or 503 with status degraded otherwise. It never includes the database URL, username, or password. PostgreSQL scenario operations use psycopg 3, JSONB adapters, dictionary rows, parameter placeholders, and a five-second connection timeout. With DATABASE_URL empty, the local SQLite file is used.

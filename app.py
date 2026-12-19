@@ -10,6 +10,11 @@ from contextlib import contextmanager
 from pathlib import Path
 from urllib.parse import urlparse
 
+from dotenv import load_dotenv
+
+ROOT = Path(__file__).resolve().parent
+load_dotenv(ROOT / ".env", override=False)
+
 from flask import Flask, abort, jsonify, render_template, request, url_for
 from werkzeug.exceptions import HTTPException
 from config import (
@@ -21,7 +26,6 @@ from config import (
     TARGET_UTILISATION,
 )
 
-ROOT = Path(__file__).resolve().parent
 DATABASE_URL = os.getenv("DATABASE_URL", "").strip()
 SQLITE_PATH = Path(os.getenv("SQLITE_PATH", str(ROOT / "cloudwise_local.db")))
 MAX_USERS = 10_000_000
@@ -93,7 +97,7 @@ def init_db():
                 )""")
         return True
     except Exception:
-        logger.exception("Database schema initialization failed")
+        logger.error("Database schema initialization failed; check DATABASE_URL, connectivity, and schema permissions.")
         return False
 
 
@@ -322,8 +326,19 @@ def _request_json():
 
 
 def _db_error_response(error):
-    logger.exception("Scenario database operation failed")
+    logger.error("Scenario database operation failed (%s); check DATABASE_URL and database availability.", type(error).__name__)
     return jsonify({"error": "Scenario storage is temporarily unavailable. Check the database configuration and try again."}), 503
+
+
+def database_status():
+    """Return a credential-safe connectivity result for the configured database."""
+    try:
+        with database() as conn:
+            conn.execute("SELECT 1 FROM scenarios LIMIT 1").fetchone()
+        return "available"
+    except Exception as error:
+        logger.warning("Database health check failed (%s).", type(error).__name__)
+        return "unavailable"
 
 
 def _decode_json(value):
@@ -393,12 +408,16 @@ def _git_commit():
 
 @app.get("/health")
 def health():
-    return jsonify({
-        "status": "ok",
+    db_status = database_status()
+    response = jsonify({
+        "status": "ok" if db_status == "available" else "degraded",
         "problem": 2,
         "roll_no": os.getenv("ROLL_NO", "").strip() or None,
         "commit": _git_commit(),
+        "database_backend": "postgresql" if DATABASE_URL else "sqlite",
+        "database": db_status,
     })
+    return response, 200 if db_status == "available" else 503
 
 
 @app.post("/api/estimate")
