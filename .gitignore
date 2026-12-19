@@ -1,6 +1,14 @@
+﻿# Python bytecode and virtual environments
 __pycache__/
+*.py[cod]
 .venv/
+
+# Local environment and secrets
 .env
-*.pyc
+.env.*
+
+# Local database and runtime logs
 cloudwise_local.db
 *.log
+
+!.env.example

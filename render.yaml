@@ -1,14 +1,13 @@
-services:
+﻿services:
   - type: web
     name: cloudwise-problem2
     runtime: python
     plan: free
     buildCommand: pip install -r requirements.txt
     startCommand: gunicorn app:app
+    healthCheckPath: /health
     envVars:
       - key: DATABASE_URL
         sync: false
       - key: ROLL_NO
-        sync: false
-      - key: COMMIT_ID
         sync: false

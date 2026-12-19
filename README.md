@@ -1,43 +1,86 @@
-# CloudWise — Cloud Hackathon 2026 Problem 2
+﻿# CloudWise — Cloud Hackathon Problem 2
 
-**Project overview:** CloudWise recommends cloud service and deployment models, compares simulated monthly costs, and demonstrates elasticity for a workload.
+CloudWise is a Flask learning project that recommends a service and deployment model, estimates monthly costs from the fictional ABES Cloud rate card, and simulates elasticity for a 24-hour workload.
 
-## System parameters (Problem Statement page 1)
-Set in `config.py`:
-- Target utilisation: 70% per instance
-- Minimum instances: 1, at every hour
-- Scale-up delay: 1 hour (new instance serves traffic next hour)
-- Instance formula: ceiling(requests per second ÷ (capacity × target utilisation)), never below minimum
+**Requirements audit:** The official Problem 2 PDF was not present in this workspace. This implementation is audited against the requirements supplied with the task. Verify assumptions against the official PDF before submission.
 
-## Fictional ABES Cloud rate card
-Also centralized in `config.py`: IaaS Small ₹4/hour (100 req/s, 2 vCPU, 4 GB), Medium ₹8/hour (200 req/s, 4 vCPU, 8 GB), Large ₹16/hour (400 req/s, 8 vCPU, 16 GB); reserved IaaS 40% off for 720 hours; PaaS ₹6/instance-hour (150 req/s); SaaS ₹150/user/month; on-prem server ₹2,40,000 over 36 months plus ₹3,000/month; storage ₹2/GB-month; data-out ₹5/GB.
+## Features and architecture
 
-## Technical architecture
-Browser UI (HTML/CSS/JS) → Flask REST API on Render Free → Neon Postgres for saved scenarios. Local run falls back to SQLite. No important deployed data is held only in process memory or local disk. Cloud service model: Flask backend runs as PaaS; Neon is managed database/PaaS; the application offered to users is a SaaS-style advisor.
+Workload input includes user count, a predefined or custom 24-hour requests/second curve, storage, data out, OS control, and campus data restriction. The app explains recommendations, breaks down costs, simulates scaling, and saves, lists, shares, retrieves, and compares scenarios. Flask serves the HTML/CSS/JavaScript frontend. Local development uses SQLite; DATABASE_URL selects Neon PostgreSQL. Render hosts the Flask service. See [architecture.svg](architecture.svg).
 
-## Zero-cost proof
-Use Render Free and Neon Free only. No credit/debit card entered; no paid plan started. Configure platform environment variables; do not commit secrets. Verify platform free-tier terms before deployment.
+## Recommendation rules
 
-## Scaling to 800 users
-The form supports 800+ users and a 24-hour requests-per-second traffic curve. The simulation estimates instances at 70% target utilisation, compares elastic count with fixed peak provisioning, estimates waste and cost savings, and flags SLA breach hours caused by the one-hour scale-up delay. If 800 users arrive simultaneously, the API/database free-tier capacity or application instance may be the first bottleneck; load testing is needed to identify the actual limit. A serverless or multi-instance deployment could add elasticity, but this starter project simulates it rather than provisioning real VMs.
+Educational heuristics: OS-level control selects IaaS. Otherwise 100 or more users or peak above 150 req/s selects PaaS; smaller user-oriented workloads suggest SaaS. Campus-only data selects private deployment. Otherwise over 300 users or peak above 250 req/s suggests hybrid; remaining workloads suggest public cloud. Check application, security, and compliance requirements before using a recommendation.
 
-## Setup and API
-```bash
-python -m venv .venv
-# Windows: .venv\Scripts\Activate.ps1
-pip install -r requirements.txt
-python app.py
-```
-Set `DATABASE_URL` to Neon Postgres for deployed saved scenarios. Without it, local SQLite is used.
-- `GET /health`
-- `POST /api/estimate` — workload JSON, returns recommendation, all cost options and scaling output
-- `POST /api/scenarios` — saves estimate and returns share URL
-- `GET /scenario/{id}` — shareable scenario page
-- `GET /api/scenarios/{id}` — saved scenario JSON
-- `POST /api/compare` — body `{"ids":["scenarioId1","scenarioId2"]}`
+## Cost assumptions
 
-## Important links
-Add live frontend URL, `/health` URL, public GitHub repo, and demo video URL after deployment.
+Rates in config.py: IaaS Small ₹4/hour (100 req/s), Medium ₹8/hour (200 req/s), Large ₹16/hour (400 req/s); reserved IaaS discount 40% for 720 hours; PaaS ₹6/instance-hour (150 req/s); SaaS ₹150/user/month; on-prem ₹240,000/server amortized over 36 months plus ₹3,000/server/month (400 req/s); storage ₹2/GB-month; data-out ₹5/GB; month 720 hours.
 
-## Declaration
-This is an individual project. Declare AI assistance accurately in the submission form and explain the code yourself in the viva.
+Capacity formula: instances = max(1, ceil(peak requests/second ÷ (nominal capacity × 70%))). IaaS evaluates each VM size, computes count, and selects minimum hourly compute. Compute is billed for 720 hours. Reserved IaaS applies the 40% discount. On-prem compute is (₹240,000 ÷ 36 + ₹3,000) × servers. SaaS compute is users × ₹150. Storage and data-out are added to each option. Options represent different architectures and may not be equivalent; SaaS is a per-seat product estimate, not custom app hosting. Taxes, support, licensing, networking, and unlisted costs are excluded.
+
+## Elasticity model
+
+The 24-hour curve repeats for 30 days. Instances use 70% utilization and minimum one. Hour 0 starts at one. A scale-up requested from the prior hour becomes available in the following hour; downscaling is immediate. A breach occurs when traffic exceeds 70% of provisioned PaaS nominal capacity. Fixed peak uses the daily maximum for 720 hours; elastic cost multiplies daily instance-hours by 30. Waste compares unused fixed instance-hours with total fixed hours. Savings compares fixed and elastic monthly compute. No real infrastructure is provisioned or SLA modeled.
+
+## Database
+
+The app creates a scenarios table at startup: UUID id, name, workload JSON/JSONB, result JSON/JSONB, created_at. SQLite uses text JSON; PostgreSQL uses JSONB. SQL values are parameterized. SQLite is local and not durable across hosted restarts. If PostgreSQL is configured but unavailable, the app starts and scenario operations return generic 503 errors; see server logs. No sample records are inserted.
+
+## API
+
+| Method and path | Purpose |
+| --- | --- |
+| GET /health | Status, problem, roll number, commit |
+| POST /api/estimate | Validate workload and return recommendations, costs, scaling |
+| GET /api/scenarios?limit=50&offset=0 | List saved scenarios |
+| POST /api/scenarios | Save and return ID, share URL, estimate |
+| GET /scenario/<id> | Human-readable share page |
+| GET /api/scenarios/<id> | Retrieve saved JSON |
+| GET /api/compare?ids=<id1>&ids=<id2> | Compare two saved results |
+| POST /api/compare | JSON form {"ids":["<id1>","<id2>"]} |
+
+Estimate example fields: app_name, users, template, storage_gb, data_out_gb, os_control, data_must_stay_on_campus. For custom traffic, template is custom and traffic_curve must contain exactly 24 non-negative finite values. Invalid input returns JSON 400; unknown IDs return 404; database errors return 503. Health roll_no is null until ROLL_NO is set. Commit uses COMMIT_ID, Render's RENDER_GIT_COMMIT, then git rev-parse HEAD; it is unknown only if none is available.
+
+## Setup and environment
+
+Windows PowerShell:
+    python -m venv .venv
+    .venv\Scripts\Activate.ps1
+    pip install -r requirements.txt
+    $env:ROLL_NO = "your actual roll number"
+    python app.py
+
+Open http://127.0.0.1:5000. SQLite defaults to cloudwise_local.db; SQLITE_PATH overrides it. Flask reads environment variables directly and does not load .env. Run tests with: python -m unittest discover -s tests -v.
+
+| Variable | Purpose |
+| --- | --- |
+| DATABASE_URL | Neon PostgreSQL URL for persistent scenarios |
+| ROLL_NO | Your actual roll number; no placeholder is supplied |
+| COMMIT_ID | Optional explicit commit identifier |
+| SQLITE_PATH | Optional local SQLite file path |
+| PORT | Render HTTP port; locally defaults to 5000 |
+
+See .env.example.
+
+## Neon and Render
+
+1. Create a Neon project on the course-permitted free plan and keep its URL private.
+2. Connect this repository to a Render Web Service on the permitted free plan.
+3. Use build command pip install -r requirements.txt and start command gunicorn app:app. render.yaml includes /health check.
+4. Set DATABASE_URL and your actual ROLL_NO in Render environment settings.
+5. Deploy, verify /health, save a scenario, restart/redeploy, and retrieve it to verify persistence.
+6. Check current free-tier terms and account eligibility. This workspace cannot verify them.
+
+Neon schema is created at startup. A real connection cannot be tested without credentials. Deployment is not performed here.
+
+## Tests, limitations, submission and viva
+
+Tests use temporary SQLite and Flask's test client; they do not verify Neon, Render, or real provisioning. Anyone with a share link can see its scenario. Recommendations are heuristics and rates fictional.
+
+Before submission, compare with the official PDF, configure actual ROLL_NO and Neon DATABASE_URL, deploy and verify public URL and health, add app/repository/demo links, and declare AI assistance accurately. Be ready to explain IaaS/PaaS/SaaS, public/private/hybrid, utilization and ceiling math, scale-up delay, breach hours, fixed versus elastic waste/savings, parameterized SQL/JSONB, and why hosted SQLite is not durable.
+
+## Health response example
+
+With no roll number configured, the response uses null rather than a made-up value. The commit value is read from configuration or the actual Git/Render commit:
+
+    {"status":"ok","problem":2,"roll_no":null,"commit":"<actual commit identifier>"}
