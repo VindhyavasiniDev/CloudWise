@@ -42,6 +42,8 @@ class CloudWiseTests(unittest.TestCase):
         self.assertEqual(data["status"], "ok")
         self.assertEqual(data["problem"], 2)
         self.assertIn("roll_no", data)
+        self.assertEqual(data["database_backend"], "sqlite")
+        self.assertEqual(data["database"], "available")
         self.assertNotEqual(data["commit"], "local-dev")
         self.assertTrue(data["commit"])
         if not os.getenv("COMMIT_ID") and not os.getenv("RENDER_GIT_COMMIT"):

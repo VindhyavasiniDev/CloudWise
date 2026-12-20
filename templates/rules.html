@@ -1,7 +1,12 @@
-﻿<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><title>How CloudWise decides</title></head>
-<body><header><div class="logo">☁ CloudWise</div><nav><a href="/">Advisor</a><a href="/how-we-decide">How we decide</a></nav></header>
-<main><section class="panel"><h1>How we decide</h1>
-<h2>Service model rules</h2><ul><li>OS-level control required → IaaS.</li><li>Otherwise, 100 or more users or peak traffic above 150 requests/second → PaaS.</li><li>Otherwise → SaaS as the simplest classroom heuristic for a smaller user-oriented workload.</li></ul>
-<h2>Deployment model rules</h2><ul><li>Data must stay on campus → Private.</li><li>Otherwise, more than 300 users or peak traffic above 250 requests/second → Hybrid.</li><li>Otherwise → Public.</li></ul>
-<p>These transparent rules are educational heuristics, not a substitute for a requirements, compliance, or provider review. SaaS means a ready-made per-seat product. The cost table compares illustrative alternatives that may not be equivalent ways to host one custom application.</p><p>Cost assumptions use peak traffic at 70% target utilization, 720 hours/month, and the supplied fictional ABES Cloud rate card. The elasticity view models one repeated day and a one-hour scale-up delay; it does not provision real servers.</p><a href="/">← Back to advisor</a></section></main></body></html>
+﻿{% extends "base.html" %}
+{% block title %}Decision rules · CloudWise{% endblock %}
+{% block crumb %}Decision rules{% endblock %}
+{% block content %}
+<div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> TRANSPARENT HEURISTICS</div><h1>How CloudWise decides</h1><p>Recommendations come from visible workload rules, not a hidden score.</p></div><a class="button button-primary" href="{{ url_for('home') }}#advisor">Open cost advisor</a></div>
+<div class="rule-layout">
+  <section class="surface-card rule-card"><span class="note-icon"><svg class="icon"><use href="#i-compass"/></svg></span><h2>Service model</h2><ul><li>OS-level control required → IaaS.</li><li>Otherwise, 100 or more users or peak traffic above 150 requests/second → PaaS.</li><li>Otherwise → SaaS as a classroom heuristic for a smaller user-oriented workload.</li></ul></section>
+  <section class="surface-card rule-card"><span class="note-icon"><svg class="icon"><use href="#i-layers"/></svg></span><h2>Deployment model</h2><ul><li>Data must stay on campus → Private.</li><li>Otherwise, over 300 users or peak traffic above 250 requests/second → Hybrid.</li><li>Otherwise → Public.</li></ul></section>
+  <section class="surface-card rule-card"><span class="note-icon"><svg class="icon"><use href="#i-tag"/></svg></span><h2>Cost comparison</h2><p>Monthly estimates use the fictional ABES Cloud rate card. The table compares different service architectures; a per-seat SaaS estimate is not custom application hosting.</p><p>Compute uses peak traffic, 70% target utilization, and 720 billed hours per month. Storage and data transfer are itemized.</p></section>
+  <section class="surface-card rule-card"><span class="note-icon"><svg class="icon"><use href="#i-pulse"/></svg></span><h2>Elasticity simulation</h2><p>The model repeats the 24-hour curve across a 30-day month, starts at the minimum instance count, and applies a one-hour scale-up delay.</p><p class="rule-note">These educational heuristics do not provision real infrastructure or model provider-specific service-level agreements.</p></section>
+</div>
+{% endblock %}

@@ -1,4 +1,24 @@
-﻿<!doctype html>
-<html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><title>Saved scenario | CloudWise</title></head>
-<body><header><div class="logo">☁ CloudWise</div><nav><a href="/">Advisor</a><a href="/how-we-decide">How we decide</a></nav></header>
-<main><section class="panel"><h1>Saved scenario: {{ name }}</h1><p>This shareable page shows the saved workload and estimate.</p><h2>Workload input</h2><pre>{{ workload }}</pre><h2>Estimate result</h2><pre>{{ result }}</pre><a href="/">Create another estimate</a></section></main></body></html>
+﻿{% extends "base.html" %}
+{% block title %}{{ name }} · Saved scenario · CloudWise{% endblock %}
+{% block crumb %}Saved scenario{% endblock %}
+{% block content %}
+<section class="scenario-report">
+  <div class="report-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> SAVED WORKLOAD</div><h1>{{ name }}</h1><p>Stored estimate retrieved from the configured scenario database.</p></div><div class="report-actions"><a class="button button-secondary" href="{{ url_for('home') }}#scenarios">Scenario library</a><a class="button button-primary" href="{{ url_for('home') }}#advisor">New estimate</a></div></div>
+  <div class="report-grid">
+    {% if result_data.recommendation.service_model == "IaaS" %}
+      {% set selected = result_data.monthly_costs["On-demand IaaS"] %}
+    {% elif result_data.recommendation.service_model == "PaaS" %}
+      {% set selected = result_data.monthly_costs["PaaS"] %}
+    {% else %}
+      {% set selected = result_data.monthly_costs["SaaS"] %}
+    {% endif %}
+    <article class="surface-card report-metric"><span>Recommended service</span><strong>{{ result_data.recommendation.service_model }}</strong></article>
+    <article class="surface-card report-metric"><span>Recommended option estimate</span><strong>₹{{ "{:,.2f}".format(selected.total) }}</strong></article>
+    <article class="surface-card report-metric"><span>Workload users</span><strong>{{ workload_data.users }}</strong></article>
+  </div>
+  <section class="surface-card report-section"><h2>Recommendation</h2><div class="recommendation-banner"><span class="recommendation-mark"><svg class="icon" aria-hidden="true"><use href="#i-check"/></svg></span><div class="recommendation-content"><span class="section-kicker">{{ result_data.recommendation.deployment_model }} DEPLOYMENT</span><h2>{{ result_data.recommendation.service_model }} is recommended</h2><p>{{ result_data.recommendation.service_reason }}</p><p class="deployment-reason">{{ result_data.recommendation.deployment_reason }}</p></div></div></section>
+  <section class="surface-card report-section"><h2>Monthly cost options</h2><div class="report-cost-grid">{% for option_name, option in result_data.monthly_costs.items() %}<article class="report-cost"><div><strong>{{ option_name }}</strong><span>₹{{ "{:,.2f}".format(option.total) }} / month</span></div><p>{{ option.detail }}</p><small>Compute ₹{{ "{:,.2f}".format(option.compute) }} · Storage ₹{{ "{:,.2f}".format(option.storage) }} · Data out ₹{{ "{:,.2f}".format(option.transfer) }}</small></article>{% endfor %}</div></section>
+  <section class="surface-card report-section"><h2>Saved workload input</h2><pre class="report-pre">{{ workload }}</pre></section>
+  <section class="surface-card report-section"><h2>Saved calculation result</h2><details><summary class="report-toggle">View complete result data</summary><pre class="report-pre">{{ result }}</pre></details></section>
+</section>
+{% endblock %}

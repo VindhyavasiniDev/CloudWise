@@ -1,1 +1,4 @@
-﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><title>Not found | CloudWise</title></head><body><header><div class="logo">☁ CloudWise</div><nav><a href="/">Advisor</a></nav></header><main><section class="panel"><h1>Page not found</h1><p>The scenario or page does not exist.</p><a href="/">Return to CloudWise</a></section></main></body></html>
+﻿{% extends "base.html" %}
+{% block title %}Not found · CloudWise{% endblock %}
+{% block crumb %}Not found{% endblock %}
+{% block content %}<section class="surface-card error-page"><span class="empty-icon"><svg class="icon"><use href="#i-grid"/></svg></span><h1>Page not found</h1><p>The scenario or page does not exist.</p><a class="button button-primary" href="{{ url_for('home') }}">Return to dashboard</a></section>{% endblock %}

@@ -1,18 +1,130 @@
-﻿<!doctype html>
-<html lang="en">
-<head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><title>CloudWise | ABES Cloud Advisor</title><link rel="stylesheet" href="/static/style.css"></head>
-<body><header><div class="logo">☁ CloudWise</div><nav><a href="/">Advisor</a><a href="/how-we-decide">How we decide</a></nav></header>
-<main>
-<section class="hero"><span class="eyebrow">ABES CLOUD · PROBLEM 2</span><h1>Plan your cloud.<br><em>Understand your cost.</em></h1><p>Service-model recommendations, 30-day cost comparison, and elasticity simulation.</p></section>
-<section class="panel"><h2>Workload details</h2><form id="form">
-<label>Application / workload name<input name="app_name" required maxlength="100" value="College ERP"></label>
-<div class="grid"><label>Users<input name="users" type="number" min="1" step="1" value="800" required></label>
-<label>Traffic template<select name="template"><option value="college_erp">College ERP</option><option value="food_delivery">Food delivery</option><option value="custom">Custom 24-hour curve</option></select></label>
-<label>Storage (GB)<input name="storage_gb" type="number" min="0" step="any" value="100"></label><label>Data transfer out (GB)<input name="data_out_gb" type="number" min="0" step="any" value="50"></label></div>
-<label>Custom traffic curve: 24 comma-separated requests/second values <small>(used when Custom is selected)</small><textarea name="traffic_curve" placeholder="10,12,15,... (24 values)"></textarea></label>
-<div class="checks"><label><input type="checkbox" name="os_control"> OS-level control needed</label><label><input type="checkbox" name="data_must_stay_on_campus"> Data must stay on campus</label></div>
-<div id="formError" class="error" role="alert" aria-live="polite"></div><button>Estimate cloud plan</button><button type="button" class="alt" id="save">Save scenario & share link</button></form></section>
-<section id="output" class="panel hidden"><h2>Recommendation</h2><div id="rec" class="rec"></div><h2>30-day cost comparison</h2><p>Each row is a different illustrative service option. See the assumptions below before comparing totals.</p><div id="costs" class="costs"></div><div id="costAssumptions"></div><h2>Elasticity simulation · 24 hours</h2><div id="scaling"></div><div id="saveLink"></div></section>
-<section class="panel"><h2>Saved scenarios</h2><p>Load saved scenarios, open their share pages, or compare two estimates.</p><button type="button" id="refreshScenarios">Load saved scenarios</button><div id="scenarioList"></div><div id="compareError" class="error" role="alert"></div><div id="compareResult"></div></section>
-<footer>CloudWise · Fundamental Cloud Computing (25VA302) · Fictional rate-card estimates for learning.</footer>
-</main><script src="/static/app.js"></script></body></html>
+﻿{% extends "base.html" %}
+{% block title %}CloudWise · Cloud cost workspace{% endblock %}
+{% block crumb %}Dashboard{% endblock %}
+{% block content %}
+<div class="view-stack">
+  <section class="app-view is-active" data-view="dashboard" aria-labelledby="dashboardTitle">
+    <div class="page-heading dashboard-heading">
+      <div><div class="eyebrow"><span class="eyebrow-dot"></span> ABES CLOUD · PROBLEM 2</div><h1 id="dashboardTitle">Cloud cost overview</h1><p>Understand your workload, compare service models, and plan capacity with confidence.</p></div>
+      <button class="button button-primary" type="button" data-navigate="advisor"><svg class="icon"><use href="#i-plus"/></svg> Build an estimate</button>
+    </div>
+    <div class="metric-grid">
+      <article class="metric-card metric-indigo"><div class="metric-top"><span>Estimated monthly cost</span><span class="metric-icon"><svg class="icon"><use href="#i-tag"/></svg></span></div><strong id="metricMonthlyCost">—</strong><small id="metricMonthlyLabel">Run an estimate to see cost</small></article>
+      <article class="metric-card metric-blue"><div class="metric-top"><span>Recommended model</span><span class="metric-icon"><svg class="icon"><use href="#i-compass"/></svg></span></div><strong id="metricServiceModel">—</strong><small id="metricServiceLabel">Based on your workload</small></article>
+      <article class="metric-card metric-violet"><div class="metric-top"><span>Potential monthly savings</span><span class="metric-icon"><svg class="icon"><use href="#i-pulse"/></svg></span></div><strong id="metricSavings">—</strong><small id="metricSavingsLabel">Elastic vs fixed provisioning</small></article>
+      <article class="metric-card metric-teal"><div class="metric-top"><span>Peak workload capacity</span><span class="metric-icon"><svg class="icon"><use href="#i-layers"/></svg></span></div><strong id="metricCapacity">—</strong><small id="metricCapacityLabel">Requests per second</small></article>
+    </div>
+    <div class="dashboard-grid">
+      <section class="surface-card overview-cost-card">
+        <div class="section-heading"><div><div class="section-kicker">COST LANDSCAPE</div><h2>Monthly model comparison</h2></div><button class="text-button" type="button" data-navigate="advisor">New estimate <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+        <div id="dashboardCostChart" class="bar-chart empty-chart"><div class="empty-inline"><span class="empty-icon"><svg class="icon"><use href="#i-tag"/></svg></span><span>Your cost comparison appears here after an estimate.</span></div></div>
+        <div class="chart-caption"><span class="legend-dot legend-indigo"></span>Monthly cost from your most recent estimate</div>
+      </section>
+      <section class="surface-card overview-recommendation">
+        <div class="section-heading"><div><div class="section-kicker">WORKLOAD FIT</div><h2>Recommendation</h2></div><span class="status-badge"><span class="online-dot"></span> Rule-based</span></div>
+        <div id="dashboardRecommendation" class="recommendation-empty"><span class="empty-icon"><svg class="icon"><use href="#i-compass"/></svg></span><strong>Ready when you are</strong><p>Enter a workload to see a transparent service and deployment recommendation.</p><button class="button button-secondary" type="button" data-navigate="advisor">Open cost advisor</button></div>
+      </section>
+    </div>
+    <section class="surface-card dashboard-callout"><div class="callout-mark"><svg class="icon"><use href="#i-pulse"/></svg></div><div><div class="section-kicker">CAPACITY PLANNING</div><h2>See how your traffic changes the bill</h2><p>Simulate an hourly curve, inspect scale-up delays, and compare elastic capacity with fixed peak provisioning.</p></div><button class="button button-secondary" type="button" data-navigate="simulator">Open simulator <svg class="icon"><use href="#i-arrow"/></svg></button></section>
+  </section>
+
+  <section class="app-view" data-view="advisor" aria-labelledby="advisorTitle">
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> ESTIMATE BUILDER</div><h1 id="advisorTitle">Cost advisor</h1><p>Describe the workload and get a reasoned service model, monthly costs, and capacity plan.</p></div></div>
+    <div class="advisor-layout">
+      <section class="surface-card form-card">
+        <div class="form-card-heading"><span class="form-step">01</span><div><h2>Workload profile</h2><p>Start with the people and traffic your application serves.</p></div></div>
+        <form id="form" novalidate>
+          <div class="form-section">
+            <label class="field-label" for="appName">Application name</label>
+            <input class="control" id="appName" name="app_name" maxlength="100" required value="College ERP" placeholder="e.g. College ERP">
+            <div class="form-row two-col">
+              <label class="field-label" for="users">Users <span class="field-unit">people</span><input class="control" id="users" name="users" type="number" min="1" step="1" value="800" required><small>Expected monthly user count</small></label>
+              <label class="field-label" for="template">Traffic pattern<select class="control" id="template" name="template"><option value="college_erp">College ERP</option><option value="food_delivery">Food delivery</option><option value="custom">Custom 24-hour curve</option></select><small>Choose a sample or enter your own curve</small></label>
+            </div>
+          </div>
+          <div class="form-divider"></div>
+          <div class="form-section">
+            <div class="form-card-heading compact"><span class="form-step">02</span><div><h2>Storage and transfer</h2><p>Monthly resource requirements from the rate card.</p></div></div>
+            <div class="form-row two-col">
+              <label class="field-label" for="storage">Storage <span class="field-unit">GB</span><input class="control" id="storage" name="storage_gb" type="number" min="0" step="any" value="100"><small>Stored data billed per GB-month</small></label>
+              <label class="field-label" for="dataOut">Data transfer out <span class="field-unit">GB / month</span><input class="control" id="dataOut" name="data_out_gb" type="number" min="0" step="any" value="50"><small>Outbound data transfer estimate</small></label>
+            </div>
+          </div>
+          <div class="form-divider"></div>
+          <div class="form-section">
+            <div class="form-card-heading compact"><span class="form-step">03</span><div><h2>Traffic and placement</h2><p>Set the hourly load shape and non-negotiable requirements.</p></div></div>
+            <div id="customCurveWrap" hidden>
+              <label class="field-label" for="trafficCurve">24-hour traffic curve <span class="field-unit">requests / second</span></label>
+              <div class="field-help">Used for a custom pattern. Enter 24 comma-separated values, one per hour.</div>
+              <textarea class="control curve-control" id="trafficCurve" name="traffic_curve" rows="3" placeholder="12, 10, 8, 7, …"></textarea>
+            </div>
+            <div class="requirement-grid">
+              <label class="requirement-control"><input type="checkbox" name="os_control"><span class="check-visual"><svg class="icon"><use href="#i-check"/></svg></span><span><strong>OS-level control</strong><small>Need access to the operating system?</small></span></label>
+              <label class="requirement-control"><input type="checkbox" name="data_must_stay_on_campus"><span class="check-visual"><svg class="icon"><use href="#i-check"/></svg></span><span><strong>Campus data boundary</strong><small>Data must remain on campus.</small></span></label>
+            </div>
+          </div>
+          <div id="formError" class="inline-error" role="alert" aria-live="polite"></div>
+          <div class="form-actions"><button class="button button-primary button-large" id="estimateButton" type="submit"><svg class="icon"><use href="#i-pulse"/></svg> Calculate estimate</button><button class="button button-secondary button-large" id="save" type="button"><svg class="icon"><use href="#i-save"/></svg> Save scenario</button></div>
+          <p class="form-footnote">Estimates use the fictional ABES Cloud rate card and are intended for learning.</p>
+        </form>
+      </section>
+      <aside class="surface-card advisor-note"><span class="note-icon"><svg class="icon"><use href="#i-compass"/></svg></span><div class="section-kicker">HOW IT WORKS</div><h2>Start with your constraints</h2><p>CloudWise applies transparent rules to workload size, operating-system access, and data location.</p><ul class="note-list"><li><span>1</span>Choose a traffic template or custom curve.</li><li><span>2</span>Add storage and monthly transfer.</li><li><span>3</span>Review costs, trade-offs, and scaling.</li></ul><a href="{{ url_for('rules') }}" class="text-button">Review decision rules <svg class="icon"><use href="#i-arrow"/></svg></a></aside>
+    </div>
+    <section class="results-section" id="estimateResults" hidden aria-live="polite">
+      <div class="results-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> ESTIMATE RESULTS</div><h2>Your workload plan</h2><p id="resultSubtitle">Cost comparison and recommendation from the current inputs.</p></div><button class="button button-secondary" type="button" data-navigate="simulator">View elasticity <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+      <div id="recommendation" class="recommendation-banner"></div>
+      <div class="section-heading result-subhead"><div><div class="section-kicker">SERVICE OPTIONS</div><h2>Compare the monthly estimates</h2><p>Each card is a distinct illustrative service option from the same rate card.</p></div></div>
+      <div id="costs" class="model-grid"></div>
+      <div class="results-analytics-grid">
+        <section class="surface-card"><div class="section-heading"><div><div class="section-kicker">COST ANALYTICS</div><h2>Monthly cost comparison</h2></div></div><div id="costChart" class="bar-chart"></div></section>
+        <section class="surface-card"><div class="section-heading"><div><div class="section-kicker">COST BREAKDOWN</div><h2 id="breakdownTitle">Recommended option</h2></div></div><div id="breakdownGrid" class="breakdown-grid"></div><details class="assumptions"><summary>Calculation assumptions</summary><ul id="costAssumptions"></ul></details></section>
+      </div>
+      <div id="saveLink" class="saved-confirmation" hidden></div>
+    </section>
+  </section>
+
+  <section class="app-view" data-view="simulator" aria-labelledby="simulatorTitle">
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> CAPACITY PLANNING</div><h1 id="simulatorTitle">Workload simulator</h1><p>See demand, usable capacity, and the effect of a one-hour scale-up delay.</p></div><button class="button button-secondary" type="button" data-navigate="advisor">Edit workload <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+    <div id="simulatorEmpty" class="empty-state surface-card"><span class="empty-icon"><svg class="icon"><use href="#i-pulse"/></svg></span><h2>No simulation yet</h2><p>Run a cost estimate to populate the 24-hour capacity model with your actual traffic curve.</p><button class="button button-primary" type="button" data-navigate="advisor">Build workload estimate</button></div>
+    <div id="simulatorResults" hidden>
+      <div class="metric-grid simulator-metrics">
+        <article class="metric-card metric-violet"><div class="metric-top"><span>Peak fixed instances</span><span class="metric-icon"><svg class="icon"><use href="#i-layers"/></svg></span></div><strong id="simFixed">—</strong><small>Provisioned all month</small></article>
+        <article class="metric-card metric-teal"><div class="metric-top"><span>Capacity waste</span><span class="metric-icon"><svg class="icon"><use href="#i-pulse"/></svg></span></div><strong id="simWaste">—</strong><small>Fixed peak comparison</small></article>
+        <article class="metric-card metric-indigo"><div class="metric-top"><span>Elastic savings</span><span class="metric-icon"><svg class="icon"><use href="#i-tag"/></svg></span></div><strong id="simSavings">—</strong><small id="simSavingsDollars">— monthly vs fixed</small></article>
+        <article class="metric-card metric-rose"><div class="metric-top"><span>SLA breach hours</span><span class="metric-icon"><svg class="icon"><use href="#i-scale"/></svg></span></div><strong id="simBreachCount">—</strong><small>Demand above target capacity</small></article>
+      </div>
+      <section class="surface-card chart-surface"><div class="section-heading"><div><div class="section-kicker">24-HOUR CAPACITY PROFILE</div><h2>Demand vs provisioned capacity</h2><p>Elastic capacity reflects the current simulation; fixed capacity stays at the daily peak.</p></div><div class="chart-legend"><span><i class="legend-line legend-demand"></i>Demand</span><span><i class="legend-line legend-elastic"></i>Elastic capacity</span><span><i class="legend-line legend-fixed"></i>Fixed capacity</span></div></div><div id="simulatorChart" class="svg-chart"></div></section>
+      <div class="simulator-lower-grid"><section class="surface-card"><div class="section-heading"><div><div class="section-kicker">INSTANCE COUNTS</div><h2>Hourly capacity</h2></div><div class="chart-legend"><span><i class="legend-box legend-elastic"></i>Scaled</span><span><i class="legend-box legend-demand"></i>Needed</span></div></div><div id="instanceChart" class="instance-chart"></div></section>
+      <section class="surface-card breach-card"><div class="section-heading"><div><div class="section-kicker">SERVICE LEVEL</div><h2>Breach windows</h2></div></div><div id="breachList" class="breach-list"></div><div id="simulatorAssumptions" class="sim-assumptions"></div></section></div>
+    </div>
+  </section>
+
+  <section class="app-view" data-view="scenarios" aria-labelledby="scenariosTitle">
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> WORKLOAD LIBRARY</div><h1 id="scenariosTitle">Saved scenarios</h1><p>Open shareable estimates or choose two workloads to compare.</p></div><button class="button button-secondary" id="refreshScenarios" type="button"><svg class="icon"><use href="#i-refresh"/></svg> Refresh list</button></div>
+    <section class="surface-card scenario-card"><div class="scenario-toolbar"><div><h2>Scenario library</h2><p>Scenario data comes from your configured database.</p></div><span id="scenarioSummary" class="status-badge">Not loaded</span></div><div id="scenarioList" class="scenario-list"></div><div class="scenario-footer"><span id="selectedCount">0 selected</span><button class="button button-primary" type="button" data-compare-run><svg class="icon"><use href="#i-scale"/></svg> Compare selected</button></div></section>
+    <div id="scenarioError" class="inline-error" role="alert"></div>
+  </section>
+
+  <section class="app-view" data-view="compare" aria-labelledby="compareTitle">
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> SIDE-BY-SIDE ANALYSIS</div><h1 id="compareTitle">Compare scenarios</h1><p>Compare saved monthly estimates and the decisions behind them.</p></div><button class="button button-secondary" type="button" data-navigate="scenarios">Choose scenarios <svg class="icon"><use href="#i-arrow"/></svg></button></div>
+    <div class="compare-instruction surface-card"><span class="note-icon"><svg class="icon"><use href="#i-scale"/></svg></span><div><h2>Select two saved scenarios</h2><p>Choose scenarios from the library first. Their IDs and results are loaded from the database; no sample comparison is shown.</p><button class="button button-primary" type="button" data-navigate="scenarios">Open scenario library</button></div></div>
+    <div id="compareError" class="inline-error" role="alert"></div>
+    <section id="compareResult" class="compare-results" hidden></section>
+  </section>
+
+  <section class="app-view" data-view="rate-card" aria-labelledby="rateCardTitle">
+    <div class="page-heading"><div><div class="eyebrow"><span class="eyebrow-dot"></span> PRICING REFERENCE</div><h1 id="rateCardTitle">ABES Cloud rate card</h1><p>Fictional classroom rates used by the existing cost calculator.</p></div></div>
+    <div class="rate-grid">
+      {% for size, rate in rate_card.iaas.items() %}
+      <article class="surface-card rate-card"><div class="rate-tag">IAAS · {{ size|upper }}</div><strong>₹{{ rate.price_per_hour }}<small>/ hr</small></strong><div class="rate-spec"><span>{{ rate.capacity_rps }} req/s</span><span>{{ rate.vcpu }} vCPU</span><span>{{ rate.ram_gb }} GB RAM</span></div></article>
+      {% endfor %}
+      <article class="surface-card rate-card"><div class="rate-tag">PAAS · APP INSTANCE</div><strong>₹{{ rate_card.paas.price_per_instance_hour }}<small>/ instance-hr</small></strong><div class="rate-spec"><span>{{ rate_card.paas.capacity_rps }} req/s nominal capacity</span><span>70% target utilization</span></div></article>
+      <article class="surface-card rate-card"><div class="rate-tag">SAAS · PER USER</div><strong>₹{{ rate_card.saas.price_per_user_month }}<small>/ user / month</small></strong><div class="rate-spec"><span>Per-seat model</span><span>Ready-made product assumption</span></div></article>
+      <article class="surface-card rate-card"><div class="rate-tag">RESERVED IAAS</div><strong>{{ (rate_card.reserved_discount * 100)|round|int }}%<small> discount</small></strong><div class="rate-spec"><span>For {{ hours_per_month }} eligible hours/month</span><span>Applies to IaaS compute</span></div></article>
+      <article class="surface-card rate-card"><div class="rate-tag">ON-PREMISES</div><strong>₹{{ "{:,.0f}".format(rate_card.on_premise.server_one_time) }}<small> initial / server</small></strong><div class="rate-spec"><span>{{ rate_card.on_premise.server_capacity_rps }} req/s nominal capacity</span><span>₹{{ "{:,.0f}".format(rate_card.on_premise.power_upkeep_month) }}/month upkeep</span><span>{{ rate_card.on_premise.amortisation_months }}-month amortization</span></div></article>
+      <article class="surface-card rate-card"><div class="rate-tag">STORAGE + DATA OUT</div><strong>₹{{ rate_card.storage_per_gb_month }}<small>/ GB-month storage</small></strong><div class="rate-spec"><span>Data out ₹{{ rate_card.data_out_per_gb }}/GB</span><span>Minimum {{ min_instances }} instance</span><span>{{ (target_utilisation * 100)|round|int }}% target utilization</span></div></article>
+    </div>
+    <p class="rate-note">All values are simulated from config.py. Rates are fictional and do not represent provider pricing.</p>
+  </section>
+</div>
+{% endblock %}

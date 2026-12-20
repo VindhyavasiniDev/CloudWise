@@ -30,3 +30,7 @@ The official Problem 2 PDF was not found in the workspace. The implementation is
 4. Deploy the reviewed branch and verify the public application URL and /health response.
 5. Add app, repository, and demo links to the submission.
 6. Explain the assumptions and formulas in the viva; disclose AI assistance as required.
+
+## Database health behavior
+
+The health endpoint runs a read-only query against the scenarios table. It identifies only the selected backend and whether that schema is reachable; it does not return connection details. A database failure returns HTTP 503 with a degraded status. Module startup calls init_db() automatically; import app is the initialization command.

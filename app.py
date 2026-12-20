@@ -382,7 +382,13 @@ def _insert_scenario(sid, workload, result):
 
 @app.get("/")
 def home():
-    return render_template("index.html")
+    return render_template(
+        "index.html",
+        rate_card=RATE_CARD,
+        target_utilisation=TARGET_UTILISATION,
+        min_instances=MIN_INSTANCES,
+        hours_per_month=HOURS_PER_MONTH,
+    )
 
 
 @app.get("/how-we-decide")
@@ -474,11 +480,15 @@ def scenario(sid):
         return _db_error_response(error)
     if not row:
         abort(404)
+    workload_data = _decode_json(row["workload"])
+    result_data = _decode_json(row["result"])
     return render_template(
         "scenario.html",
         name=row["name"],
-        workload=json.dumps(_decode_json(row["workload"]), indent=2, ensure_ascii=False),
-        result=json.dumps(_decode_json(row["result"]), indent=2, ensure_ascii=False),
+        workload_data=workload_data,
+        result_data=result_data,
+        workload=json.dumps(workload_data, indent=2, ensure_ascii=False),
+        result=json.dumps(result_data, indent=2, ensure_ascii=False),
     )
 
 

@@ -1,1 +1,4 @@
-﻿<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width,initial-scale=1"><link rel="stylesheet" href="/static/style.css"><title>Server error | CloudWise</title></head><body><header><div class="logo">☁ CloudWise</div><nav><a href="/">Advisor</a></nav></header><main><section class="panel"><h1>Something went wrong</h1><p>The server could not complete that request. Please try again later.</p><a href="/">Return to CloudWise</a></section></main></body></html>
+﻿{% extends "base.html" %}
+{% block title %}Server error · CloudWise{% endblock %}
+{% block crumb %}Error{% endblock %}
+{% block content %}<section class="surface-card error-page"><span class="empty-icon"><svg class="icon"><use href="#i-pulse"/></svg></span><h1>Something went wrong</h1><p>The server could not complete that request. Please try again later.</p><a class="button button-primary" href="{{ url_for('home') }}">Return to dashboard</a></section>{% endblock %}
